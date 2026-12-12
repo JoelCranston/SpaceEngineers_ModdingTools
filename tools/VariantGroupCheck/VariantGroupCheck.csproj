@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Runs the checks for the Variant Group Editor's reading and changing of definition
+       files, without its window. How to run it is in docs/variant-group-editor.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Editor>../VariantGroupEditor</Editor>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- Only the files without a window. -->
+    <Compile Include="$(Editor)/Core/*.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Variant Group Editor: a Windows program that shows a mod's block variant groups next
+       to the game's and keeps them up to date. It is built for .NET Framework 4.8, which
+       every Windows 10 and 11 has, so the one .exe runs without installing anything.
+       How to build and use it is in docs/variant-group-editor.md.
+
+       Core/ has no window in it; its checks are tools/VariantGroupCheck. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>VariantGroupEditor</AssemblyName>
+    <RootNamespace>VariantGroupEditor</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>1.0.0</Version>
+    <Product>Variant Group Editor</Product>
+    <Description>Edits the block variant groups of Space Engineers mods</Description>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs;Core/*.cs;Ui/*.cs" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <!-- Lets the .NET SDK build for .NET Framework on a computer without Visual Studio. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

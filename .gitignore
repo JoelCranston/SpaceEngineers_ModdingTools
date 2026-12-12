@@ -1,0 +1,13 @@
+bin/
+obj/
+*.user
+.DS_Store
+lcd-preview-out/
+
+# Made by tools/ModelCut from the game's own models, which are not ours to hand on
+mods/OpenTopCorridor/Models/
+mods/CompactGatlingTurret/Models/
+# mods/ArmoredConveyors/Models/ is committed on purpose, see the mod's README
+__pycache__/
+# Another author's models, in Joel's local copy of the mod only
+mods/Batteries/Models/

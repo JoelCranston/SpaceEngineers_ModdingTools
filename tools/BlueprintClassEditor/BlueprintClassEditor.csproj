@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Blueprint Class Editor: a Windows program that finds the blocks and item blueprints
+       of local mods that are in no blueprint class (so no assembler lists them) and
+       writes the missing entries. It is built for .NET Framework 4.8, which every
+       Windows 10 and 11 has, so the one .exe runs without installing anything. How to
+       build and use it is in docs/blueprint-class-editor.md.
+
+       Core/ has no window in it; its checks are tools/BlueprintClassCheck. Block ids, the
+       block catalog, mods and the text helpers are the Variant Group Editor's, compiled
+       from where they are: do not copy them. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>BlueprintClassEditor</AssemblyName>
+    <RootNamespace>BlueprintClassEditor</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>1.0.0</Version>
+    <Product>Blueprint Class Editor</Product>
+    <Description>Finds and writes the blueprint class entries of Space Engineers mods</Description>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs;Core/*.cs;Ui/*.cs" />
+    <Compile Include="../VariantGroupEditor/Core/*.cs" LinkBase="Shared" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <!-- Lets the .NET SDK build for .NET Framework on a computer without Visual Studio. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
