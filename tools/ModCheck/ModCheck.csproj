@@ -1,0 +1,111 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compiles the mod scripts against the real game DLLs, with the same language level
+    the game uses for mods (C# 6) and the same using lines the game puts in front of
+    every mod script before compiling it. Nothing is produced for the game: the game
+    compiles the .cs files itself. This only answers "will it compile in game?" in seconds.
+
+      dotnet build tools/ModCheck -p:SeBin64=/path/to/SpaceEngineers/Bin64 -p:ModDir=/path/to/MyMod
+
+    ModDir is one mod's folder (the one with Data in it) or a folder of mods, such as the
+    game's local Mods folder: then every mod's scripts are compiled together, so mods that
+    share class names in one namespace will clash. SeBin64 and ModDir can also be set as
+    environment variables.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>6</LangVersion>
+    <OutputType>Library</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- CS0105: a script repeating one of the usings the game adds is harmless. -->
+    <NoWarn>MSB3277;MSB3270;CS1701;CS1702;CS0105</NoWarn>
+  </PropertyGroup>
+
+  <Target Name="CheckSeBin64" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(SeBin64)' == '' Or !Exists('$(SeBin64)/Sandbox.Game.dll')"
+           Text="Set SeBin64 to the game's Bin64 folder, for example: dotnet build tools/ModCheck -p:SeBin64=/path/to/SpaceEngineers/Bin64" />
+  </Target>
+
+  <!--
+    The game does not compile a mod script as written. It first inserts a fixed block of
+    using lines at the top (MyScriptManager.UpdateCompatibility). Those extra imports can
+    make a name ambiguous that is fine in the file as written, so the check has to
+    compile the same text the game does.
+  -->
+  <UsingTask TaskName="PrependGameUsings" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <OutputDir ParameterType="System.String" Required="true" />
+      <Outputs ParameterType="Microsoft.Build.Framework.ITaskItem[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System" />
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Collections.Generic" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        const string GameUsings =
+            "using VRage;\r\nusing VRage.Game.Components;\r\nusing VRage.ObjectBuilders;\r\nusing VRage.ModAPI;\r\n" +
+            "using VRage.Game.ModAPI;\r\nusing Sandbox.Common.ObjectBuilders;\r\nusing VRage.Game;\r\nusing Sandbox.ModAPI;\r\n" +
+            "using VRage.Game.ModAPI.Interfaces;\r\nusing SpaceEngineers.Game.ModAPI;\r\n";
+        var outputs = new List<ITaskItem>();
+        for (int i = 0; i < Sources.Length; i++)
+        {
+            string source = Sources[i].GetMetadata("FullPath");
+            string target = Path.Combine(OutputDir, i + "_" + Path.GetFileName(source));
+            Directory.CreateDirectory(OutputDir);
+            // The #line keeps error messages pointing at the real file and line.
+            string text = GameUsings + "#line 1 \"" + source.Replace("\\", "\\\\") + "\"\r\n" + File.ReadAllText(source);
+            if (!File.Exists(target) || File.ReadAllText(target) != text)
+                File.WriteAllText(target, text);
+            outputs.Add(new TaskItem(target));
+        }
+        Outputs = outputs.ToArray();
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="PrepareModSources" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <ModSource Include="$(ModDir)/Data/Scripts/**/*.cs" />
+      <ModSource Include="$(ModDir)/*/Data/Scripts/**/*.cs" />
+    </ItemGroup>
+    <Error Condition="'$(ModDir)' == ''" Text="Set ModDir to a mod's folder or a folder of mods, for example: dotnet build tools/ModCheck -p:SeBin64=/path/to/SpaceEngineers/Bin64 -p:ModDir=/path/to/MyMod" />
+    <Error Condition="'@(ModSource)' == ''" Text="No mod scripts found under $(ModDir) (looked in Data/Scripts and */Data/Scripts)." />
+    <PrependGameUsings Sources="@(ModSource)" OutputDir="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)modsrc">
+      <Output TaskParameter="Outputs" ItemName="Compile" />
+    </PrependGameUsings>
+  </Target>
+
+  <!--
+    Compiling is not enough: the game also refuses scripts that use a type that is not on
+    its whitelist, System.Comparison for example. tools/WhitelistCheck looks through what
+    was just compiled for such types and fails the build when it finds one.
+  -->
+  <Target Name="CheckWhitelist" AfterTargets="Build">
+    <Exec Command="dotnet run --project &quot;$(MSBuildProjectDirectory)/../WhitelistCheck&quot; -- &quot;$(TargetPath)&quot;" />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Sandbox.Common"><HintPath>$(SeBin64)/Sandbox.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sandbox.Game"><HintPath>$(SeBin64)/Sandbox.Game.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Sandbox.Graphics"><HintPath>$(SeBin64)/Sandbox.Graphics.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SpaceEngineers.Game"><HintPath>$(SeBin64)/SpaceEngineers.Game.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SpaceEngineers.ObjectBuilders"><HintPath>$(SeBin64)/SpaceEngineers.ObjectBuilders.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage"><HintPath>$(SeBin64)/VRage.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Game"><HintPath>$(SeBin64)/VRage.Game.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Input"><HintPath>$(SeBin64)/VRage.Input.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Library"><HintPath>$(SeBin64)/VRage.Library.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Math"><HintPath>$(SeBin64)/VRage.Math.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Render"><HintPath>$(SeBin64)/VRage.Render.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="VRage.Scripting"><HintPath>$(SeBin64)/VRage.Scripting.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="ProtoBuf.Net.Core"><HintPath>$(SeBin64)/ProtoBuf.Net.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Collections.Immutable"><HintPath>$(SeBin64)/System.Collections.Immutable.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Category Editor: a Windows program that shows the game's build menu (G) the way the
+       game puts it together from its own block categories and the mods', and moves,
+       renames, makes and deletes the categories of local mods. It is built for .NET
+       Framework 4.8, which every Windows 10 and 11 has, so the one .exe runs without
+       installing anything. How to build and use it is in docs/category-editor.md.
+
+       Core/ has no window in it; its checks are tools/CategoryCheck. It shares the reading
+       of blocks, texts and folders with the Variant Group Editor, whose files are compiled
+       in from where they are. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <AssemblyName>CategoryEditor</AssemblyName>
+    <RootNamespace>CategoryEditor</RootNamespace>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>1.0.0</Version>
+    <Product>Category Editor</Product>
+    <Description>Edits the build menu categories of Space Engineers mods</Description>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs;Core/*.cs;Ui/*.cs" />
+    <Compile Include="../VariantGroupEditor/Core/BlockId.cs;../VariantGroupEditor/Core/BlockCatalog.cs;../VariantGroupEditor/Core/SbcDocument.cs;../VariantGroupEditor/Core/ModData.cs;../VariantGroupEditor/Core/Saver.cs;../VariantGroupEditor/Core/Settings.cs" Link="Shared/%(Filename)%(Extension)" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <!-- Old Workshop mods are one packed file. -->
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <!-- Lets the .NET SDK build for .NET Framework on a computer without Visual Studio. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
